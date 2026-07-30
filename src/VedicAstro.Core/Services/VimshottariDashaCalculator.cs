@@ -11,7 +11,7 @@ namespace VedicAstro.Core.Services;
 /// </summary>
 public sealed class VimshottariDashaCalculator : IDashaCalculator
 {
-    public (IReadOnlyList<DashaPeriod> Periods, string BalanceText) Calculate(
+    public (IReadOnlyList<DashaPeriod> Periods, Planet BalanceLord, double BalanceYears) Calculate(
         double moonLongitude, DateTime birthLocal, ChartSettings settings)
     {
         var yearDays = settings.DashaYearDays;
@@ -42,8 +42,7 @@ public sealed class VimshottariDashaCalculator : IDashaCalculator
         ClampToBirth(mahas, birthLocal);
 
         var balanceYears = firstLordYears * (1 - fractionElapsed);
-        var balanceText = FormatBalance(seq[startSeqIndex].Lord, balanceYears);
-        return (mahas, balanceText);
+        return (mahas, seq[startSeqIndex].Lord, balanceYears);
     }
 
     /// <summary>Splits a period into 9 sub-periods proportional to the lords' years, starting from its own lord.</summary>
@@ -92,12 +91,4 @@ public sealed class VimshottariDashaCalculator : IDashaCalculator
         }
     }
 
-    private static string FormatBalance(Planet lord, double years)
-    {
-        var y = (int)years;
-        var monthsTotal = (years - y) * 12.0;
-        var m = (int)monthsTotal;
-        var d = (int)Math.Round((monthsTotal - m) * 30.0);
-        return $"{VedicNames.NameOf(lord)}: {y} năm {m} tháng {d} ngày";
-    }
 }

@@ -19,42 +19,24 @@ public sealed class PanchangaCalculator : IPanchangaCalculator
     {
         var elongation = AngleUtil.Normalize360(moonLongitude - sunLongitude);
 
-        // Tithi: 12° of elongation each; 0-based index 0..29.
+        // Tithi: 12° of elongation each; yoga: sum of nirayana longitudes into 27 parts;
+        // karana: half-tithi.
         var tithiIndex = Math.Min(29, (int)(elongation / 12.0));
-        var paksha = tithiIndex < 15 ? "Shukla (trăng tròn dần)" : "Krishna (trăng khuyết dần)";
-        var tithiName = (tithiIndex % 15, tithiIndex) switch
-        {
-            (14, 14) => "Purnima (rằm)",
-            (14, 29) => "Amavasya (không trăng)",
-            var (i, _) => VedicNames.TithiNames[i]
-        };
-
-        // Yoga: sum of nirayana longitudes divided into 27 parts.
         var yogaIndex = Math.Min(26, (int)(AngleUtil.Normalize360(sunLongitude + moonLongitude) / AngleUtil.NakshatraSpan));
-
-        // Karana: half-tithi, index 0..59.
         var karanaIndex = Math.Min(59, (int)(elongation / 6.0));
-
         var nakIndex = AngleUtil.NakshatraIndexOf(moonLongitude);
 
         var (sunrise, sunset) = ComputeSunriseSunset(birth);
-        var varaIndex = ComputeVaraIndex(birth, sunrise);
 
         return new Panchanga
         {
             TithiNumber = tithiIndex + 1,
-            TithiName = tithiName,
-            Paksha = paksha,
-            VaraIndex = varaIndex,
-            VaraName = VedicNames.VaraNames[varaIndex],
+            VaraIndex = ComputeVaraIndex(birth, sunrise),
             NakshatraIndex = nakIndex,
-            NakshatraName = VedicNames.Nakshatras[nakIndex],
             NakshatraPada = AngleUtil.PadaOf(moonLongitude),
             NakshatraLord = VedicNames.LordOfNakshatra(nakIndex),
             YogaIndex = yogaIndex,
-            YogaName = VedicNames.YogaNames[yogaIndex],
             KaranaIndex = karanaIndex,
-            KaranaName = VedicNames.KaranaName(karanaIndex),
             SunriseLocal = sunrise,
             SunsetLocal = sunset,
         };

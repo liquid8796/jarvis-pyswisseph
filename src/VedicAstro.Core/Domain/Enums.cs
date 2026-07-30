@@ -61,6 +61,13 @@ public enum NodeType
     True
 }
 
+/// <summary>Display language for every user-facing string (UI and exports).</summary>
+public enum AppLanguage
+{
+    Vi,
+    En
+}
+
 /// <summary>
 /// Divisional charts (vargas). The numeric value is the divisor of the sign
 /// used by the standard Parashara mapping.

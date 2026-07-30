@@ -78,19 +78,29 @@ public partial class App : Application
             await vm.ComputeCommand.ExecuteAsync(null);
             await Task.Delay(600); // allow result panel + charts to render
 
-            for (var tab = 0; tab < window.ResultTabs.Items.Count; tab++)
+            async Task CaptureAsync(string name)
             {
-                window.ResultTabs.SelectedIndex = tab;
-                await Task.Delay(350); // let the tab content render
-
+                await Task.Delay(350); // let the current content render
                 var bitmap = new RenderTargetBitmap(
                     (int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 bitmap.Render(window);
                 var encoder = new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                using var stream = File.Create(Path.Combine(outDir, $"smoke-tab{tab}.png"));
+                using var stream = File.Create(Path.Combine(outDir, name));
                 encoder.Save(stream);
             }
+
+            for (var tab = 0; tab < window.ResultTabs.Items.Count; tab++)
+            {
+                window.ResultTabs.SelectedIndex = tab;
+                await CaptureAsync($"smoke-tab{tab}.png");
+            }
+
+            // Verify the English localization end-to-end as well.
+            vm.SwitchLanguage(Core.Domain.AppLanguage.En);
+            window.ResultTabs.SelectedIndex = 0;
+            await CaptureAsync("smoke-en.png");
+            vm.SwitchLanguage(Core.Domain.AppLanguage.Vi);
 
             File.WriteAllText(Path.Combine(outDir, "smoke-status.txt"),
                 $"HasResult={vm.HasResult}\nStatus={vm.StatusMessage}\n");

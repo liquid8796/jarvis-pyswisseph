@@ -20,7 +20,7 @@ public sealed class ChartGridViewModel
     private static readonly (int Row, int Col)[] Layout =
         [(0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2), (3, 1), (3, 0), (2, 0), (1, 0), (0, 0)];
 
-    public static ChartGridViewModel FromDocument(ChartDocument doc, VargaType type)
+    public static ChartGridViewModel FromDocument(ChartDocument doc, VargaType type, AppLanguage lang)
     {
         var varga = doc.GetVarga(type);
         var showDegrees = type == VargaType.D1;
@@ -46,8 +46,8 @@ public sealed class ChartGridViewModel
         }).ToList();
 
         var ascText = type == VargaType.D1
-            ? $"Lagna: {VedicNames.SignVn[(int)varga.Ascendant]} {AngleUtil.ToSignDms(doc.Ascendant.Longitude)}"
-            : $"Lagna: {VedicNames.SignVn[(int)varga.Ascendant]}";
+            ? $"Lagna: {Localize.SignShort(varga.Ascendant, lang)} {AngleUtil.ToSignDms(doc.Ascendant.Longitude)}"
+            : $"Lagna: {Localize.SignShort(varga.Ascendant, lang)}";
 
         return new ChartGridViewModel
         {

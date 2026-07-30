@@ -10,6 +10,9 @@ public sealed record ExportOptions
 
     /// <summary>Reference instant used to mark the "current" dasha, defaults to now.</summary>
     public DateTime? CurrentInstant { get; init; }
+
+    /// <summary>Language of every rendered string (headings, names, prompt).</summary>
+    public Domain.AppLanguage Language { get; init; } = Domain.AppLanguage.Vi;
 }
 
 /// <summary>Strategy for rendering a chart document into a file format.</summary>

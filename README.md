@@ -1,8 +1,14 @@
-# VedicAstro Studio
+<p align="center">
+  <img src="src/VedicAstro.App/Assets/logo-256.png" width="96" alt="Jarvis Pyswisseph logo" />
+</p>
 
-Ứng dụng Windows (WPF, .NET 10) lập lá số **chiêm tinh Vệ Đà (Jyotish)** với độ chính xác thiên văn tối đa, và xuất file Markdown/JSON được thiết kế riêng để đưa cho **AI (Fable 5)** luận giải.
+# Jarvis Pyswisseph
 
-![.NET 10](https://img.shields.io/badge/.NET-10.0-blueviolet) ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![Tests](https://img.shields.io/badge/tests-57%20passed-brightgreen)
+Ứng dụng Windows (WPF, .NET 10) lập lá số **chiêm tinh Vệ Đà (Jyotish)** với độ chính xác thiên văn tối đa, giao diện **song ngữ Việt/Anh**, và xuất file Markdown/JSON được thiết kế riêng để đưa cho **AI (Fable 5)** luận giải.
+
+*A Windows (WPF, .NET 10) Vedic astrology (Jyotish) chart calculator with maximum astronomical accuracy, a bilingual Vietnamese/English UI, and Markdown/JSON exports purpose-built for AI interpretation. Web version: [jarvis-pyswisseph-web](https://github.com/liquid8796/jarvis-pyswisseph-web).*
+
+![.NET 10](https://img.shields.io/badge/.NET-10.0-blueviolet) ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4) ![Tests](https://img.shields.io/badge/tests-58%20passed-brightgreen)
 
 ## Tính năng
 
@@ -12,14 +18,15 @@
 - **Vimshottari Dasha** 3 cấp (Maha → Antar → Pratyantar), tự đánh dấu giai đoạn hiện tại.
 - **Phẩm vị** (vượng/hãm/moolatrikona/bản cung/bạn-địch), **thiêu đốt**, **nghịch hành**, nhà whole-sign.
 - **Phát hiện yoga** cơ bản (Gajakesari, Budhaditya, Chandra-Mangala, Pancha Mahapurusha, Kemadruma) — mở rộng được.
-- **Xuất file cho AI luận giải**: Markdown (kèm sẵn prompt yêu cầu luận giải tiếng Việt) hoặc JSON (schema ổn định); nút *"Sao chép cho Fable 5"* đưa thẳng vào clipboard.
+- **Xuất file cho AI luận giải**: Markdown (kèm sẵn prompt yêu cầu luận giải) hoặc JSON (schema ổn định); nút *"Sao chép cho Fable 5"* đưa thẳng vào clipboard.
+- **Song ngữ Việt/Anh** — đổi ngôn ngữ ngay trên header, toàn bộ UI và file xuất đổi theo tức thì, không cần khởi động lại.
 - Tùy chọn ayanamsa (Lahiri mặc định, Raman, KP, True Chitrapaksha) và nút Mặt Trăng Mean/True.
 
 ## Độ chính xác
 
 - Vị trí hành tinh tính bằng **Swiss Ephemeris** (bản .NET `SwissEphNet`) — chuẩn tham chiếu của mọi phần mềm Jyotish chuyên nghiệp (JHora, Parashara's Light…).
 - Kèm sẵn tệp dữ liệu gốc `sepl_18.se1`, `semo_18.se1` (AstroDienst, giai đoạn 1800–2399) trong thư mục `ephe/`; nếu thiếu file sẽ tự chuyển sang lý thuyết Moshier (sai số < 0.1″ — vẫn vượt xa nhu cầu chiêm tinh).
-- Bộ **57 unit/integration test** đối chiếu giá trị vàng: ayanamsa Lahiri tại J2000 ≈ 23°51′, quy tắc navamsa/hora/trimsamsa kinh điển, chu kỳ 120 năm Vimshottari, Ketu đối xứng Rahu tuyệt đối, giờ mặt trời mọc Hà Nội…
+- Bộ **58 unit/integration test** đối chiếu giá trị vàng: ayanamsa Lahiri tại J2000 ≈ 23°51′, quy tắc navamsa/hora/trimsamsa kinh điển, chu kỳ 120 năm Vimshottari, Ketu đối xứng Rahu tuyệt đối, giờ mặt trời mọc Hà Nội…
 
 ## Cấu trúc solution
 

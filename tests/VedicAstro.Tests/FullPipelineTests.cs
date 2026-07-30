@@ -77,7 +77,22 @@ public class FullPipelineTests : IClassFixture<EphemerisFixture>
 
         var doc = _calculator.Calculate(birth, new ChartSettings());
         Assert.Equal(15, doc.Panchanga.TithiNumber);
-        Assert.StartsWith("Shukla", doc.Panchanga.Paksha);
+        Assert.True(doc.Panchanga.IsShuklaPaksha);
+    }
+
+    [Fact]
+    public void MarkdownExport_English_IsFullyLocalized()
+    {
+        var doc = _calculator.Calculate(SampleBirth(), new ChartSettings());
+        var md = new MarkdownChartExporter().Export(doc,
+            new ExportOptions { CurrentInstant = new DateTime(2026, 7, 31), Language = AppLanguage.En });
+
+        Assert.Contains("VEDIC ASTROLOGY BIRTH CHART", md);
+        Assert.Contains("PLANETARY POSITIONS", md);
+        Assert.Contains("INTERPRETATION REQUEST", md);
+        Assert.Contains("Current dasha (2026-07-31)", md);
+        Assert.DoesNotContain("Hành tinh", md); // no Vietnamese leakage
+        Assert.Contains("Jarvis Pyswisseph", md);
     }
 
     [Fact]
@@ -110,7 +125,7 @@ public class FullPipelineTests : IClassFixture<EphemerisFixture>
 
         using var parsed = System.Text.Json.JsonDocument.Parse(json);
         var root = parsed.RootElement;
-        Assert.Equal("1.0", root.GetProperty("schemaVersion").GetString());
+        Assert.Equal("1.1", root.GetProperty("schemaVersion").GetString());
         Assert.Equal(9, root.GetProperty("planets").GetArrayLength());
         Assert.Equal(16, root.GetProperty("vargas").GetArrayLength());
         Assert.Equal(9, root.GetProperty("vimshottariDasha").GetProperty("mahadashas").GetArrayLength());

@@ -20,8 +20,11 @@ public sealed class ChartDocument
     /// <summary>Mahadashas (with nested antar/pratyantar) covering 120 years from birth.</summary>
     public required IReadOnlyList<DashaPeriod> Dashas { get; init; }
 
-    /// <summary>Human-readable balance of the first mahadasha at birth.</summary>
-    public required string DashaBalanceText { get; init; }
+    /// <summary>Lord of the mahadasha running at birth.</summary>
+    public required Planet DashaBalanceLord { get; init; }
+
+    /// <summary>Years of that mahadasha still remaining at birth.</summary>
+    public required double DashaBalanceYears { get; init; }
 
     public required IReadOnlyList<YogaResult> Yogas { get; init; }
 

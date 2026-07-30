@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using VedicAstro.App.Localization;
 using VedicAstro.App.Services;
 using VedicAstro.Core.Abstractions;
 using VedicAstro.Core.Domain;
@@ -12,7 +13,7 @@ using VedicAstro.Core.Reference;
 
 namespace VedicAstro.App.ViewModels;
 
-public sealed record CityPreset(string Name, double Latitude, double Longitude)
+public sealed record CityPreset(string Name, double Latitude, double Longitude, bool IsCustom = false)
 {
     public override string ToString() => Name;
 }
@@ -27,6 +28,11 @@ public sealed record NodeOption(string Label, NodeType Value)
     public override string ToString() => Label;
 }
 
+public sealed record LanguageOption(string Label, AppLanguage Value)
+{
+    public override string ToString() => Label;
+}
+
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly IChartCalculator _calculator;
@@ -36,6 +42,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly string _ephemerisSource;
 
     private ChartDocument? _document;
+
+    private AppLanguage Lang => SelectedLanguage.Value;
 
     public MainViewModel(
         IChartCalculator calculator,
@@ -50,12 +58,17 @@ public sealed partial class MainViewModel : ObservableObject
         _fileSave = fileSave;
         _ephemerisSource = ephemeris.SourceDescription;
 
+        selectedLanguage = LanguageOptions[0];
         SelectedCity = Cities[0];
         SelectedAyanamsa = AyanamsaOptions[0];
         SelectedNode = NodeOptions[0];
+        RebuildGenders(keepIndex: 0);
     }
 
     // ----- Static choices -----
+
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } =
+        [new("Tiếng Việt", AppLanguage.Vi), new("English", AppLanguage.En)];
 
     public IReadOnlyList<CityPreset> Cities { get; } =
     [
@@ -73,7 +86,7 @@ public sealed partial class MainViewModel : ObservableObject
         new("Vũng Tàu", 10.3460, 107.0843),
         new("Thanh Hóa", 19.8067, 105.7852),
         new("Nam Định", 20.4388, 106.1621),
-        new("— Tùy chỉnh —", 0, 0),
+        new("— Custom —", 0, 0, IsCustom: true),
     ];
 
     public IReadOnlyList<AyanamsaOption> AyanamsaOptions { get; } =
@@ -82,14 +95,14 @@ public sealed partial class MainViewModel : ObservableObject
             .ToList();
 
     public IReadOnlyList<NodeOption> NodeOptions { get; } =
-        [new("Mean (trung bình — mặc định)", NodeType.Mean), new("True (thực)", NodeType.True)];
+        [new("Mean", NodeType.Mean), new("True", NodeType.True)];
 
-    public IReadOnlyList<string> Genders { get; } = ["Nam", "Nữ", "Khác"];
+    public ObservableCollection<string> Genders { get; } = [];
 
     // ----- Inputs -----
 
     [ObservableProperty] private string personName = "";
-    [ObservableProperty] private string gender = "Nam";
+    [ObservableProperty] private string gender = "";
     [ObservableProperty] private string birthDateText = "";
     [ObservableProperty] private string birthTimeText = "";
     [ObservableProperty] private CityPreset selectedCity = null!;
@@ -98,14 +111,34 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string utcOffsetText = "7";
     [ObservableProperty] private AyanamsaOption selectedAyanamsa = null!;
     [ObservableProperty] private NodeOption selectedNode = null!;
+    [ObservableProperty] private LanguageOption selectedLanguage;
 
     partial void OnSelectedCityChanged(CityPreset value)
     {
-        if (value is null || value.Name.StartsWith('—'))
+        if (value is null || value.IsCustom)
             return;
         LatitudeText = value.Latitude.ToString(CultureInfo.InvariantCulture);
         LongitudeText = value.Longitude.ToString(CultureInfo.InvariantCulture);
         UtcOffsetText = "7";
+    }
+
+    partial void OnSelectedLanguageChanged(LanguageOption value)
+    {
+        Loc.Instance.SetLanguage(value.Value);
+        RebuildGenders(keepIndex: Math.Max(0, Genders.IndexOf(Gender)));
+        if (_document is not null)
+            ApplyResult(_document);
+        StatusMessage = "";
+    }
+
+    private void RebuildGenders(int keepIndex)
+    {
+        Genders.Clear();
+        var items = Lang == AppLanguage.Vi
+            ? new[] { "Nam", "Nữ", "Khác" }
+            : ["Male", "Female", "Other"];
+        foreach (var g in items) Genders.Add(g);
+        Gender = Genders[Math.Min(keepIndex, Genders.Count - 1)];
     }
 
     // ----- State & results -----
@@ -140,7 +173,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         IsBusy = true;
-        SetStatus("Đang tính toán lá số…", isError: false);
+        SetStatus(L("StatusComputing"), isError: false);
         try
         {
             var settings = new ChartSettings
@@ -152,11 +185,11 @@ public sealed partial class MainViewModel : ObservableObject
             _document = doc;
             ApplyResult(doc);
             HasResult = true;
-            SetStatus($"Đã lập lá số lúc {DateTime.Now:HH:mm:ss}. Kiểm tra các thẻ kết quả và xuất file khi sẵn sàng.", isError: false);
+            SetStatus(L("StatusDone"), isError: false);
         }
         catch (Exception ex)
         {
-            SetStatus($"Lỗi tính toán: {ex.Message}", isError: true);
+            SetStatus($"{L("ErrPrefix")}: {ex.Message}", isError: true);
         }
         finally
         {
@@ -168,40 +201,46 @@ public sealed partial class MainViewModel : ObservableObject
     private void ExportMarkdown()
     {
         if (_document is null) return;
-        var content = _markdownExporter.Export(_document);
+        var content = _markdownExporter.Export(_document, new ExportOptions { Language = Lang });
         var path = _fileSave.SaveText(SuggestFileName(".md"), "Markdown (*.md)|*.md", content);
         if (path is not null)
-            SetStatus($"Đã xuất Markdown: {path}", isError: false);
+            SetStatus($"{L("StatusExported")}: {path}", isError: false);
     }
 
     [RelayCommand]
     private void ExportJson()
     {
         if (_document is null) return;
-        var content = _jsonExporter.Export(_document);
+        var content = _jsonExporter.Export(_document, new ExportOptions { Language = Lang });
         var path = _fileSave.SaveText(SuggestFileName(".json"), "JSON (*.json)|*.json", content);
         if (path is not null)
-            SetStatus($"Đã xuất JSON: {path}", isError: false);
+            SetStatus($"{L("StatusExported")}: {path}", isError: false);
     }
 
     [RelayCommand]
     private void CopyForAi()
     {
         if (_document is null) return;
-        Clipboard.SetText(_markdownExporter.Export(_document));
-        SetStatus("Đã sao chép toàn bộ lá số (kèm yêu cầu luận giải) vào clipboard — dán thẳng cho Fable 5.", isError: false);
+        Clipboard.SetText(_markdownExporter.Export(_document, new ExportOptions { Language = Lang }));
+        SetStatus(L("StatusCopied"), isError: false);
     }
 
     // ----- Helpers -----
 
+    private static string L(string key) => UiTexts.Get(key, Loc.Instance.Language);
+
     public void LoadSampleData()
     {
         PersonName = "Nguyễn Văn A";
-        Gender = "Nam";
+        Gender = Genders[0];
         BirthDateText = "15/03/1995";
         BirthTimeText = "08:30";
         SelectedCity = Cities[0];
     }
+
+    /// <summary>Used by smoke mode to verify both languages end-to-end.</summary>
+    public void SwitchLanguage(AppLanguage lang) =>
+        SelectedLanguage = LanguageOptions.First(o => o.Value == lang);
 
     private void SetStatus(string message, bool isError)
     {
@@ -211,10 +250,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     private string SuggestFileName(string extension)
     {
-        var name = string.IsNullOrWhiteSpace(PersonName) ? "LaSo" : PersonName.Trim();
+        var name = string.IsNullOrWhiteSpace(PersonName) ? "Chart" : PersonName.Trim();
         foreach (var c in Path.GetInvalidFileNameChars())
             name = name.Replace(c, '_');
-        return $"LaSo_{name}_{_document!.Birth.LocalDateTime:yyyyMMdd_HHmm}{extension}";
+        return $"JarvisPyswisseph_{name}_{_document!.Birth.LocalDateTime:yyyyMMdd_HHmm}{extension}";
     }
 
     private bool TryBuildBirthData(out BirthData birth, out string error)
@@ -224,33 +263,33 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!TryParseDate(BirthDateText, out var date))
         {
-            error = "Ngày sinh không hợp lệ — nhập dạng dd/MM/yyyy, ví dụ 15/03/1995.";
+            error = L("ErrDate");
             return false;
         }
         if (!TryParseTime(BirthTimeText, out var time))
         {
-            error = "Giờ sinh không hợp lệ — nhập dạng HH:mm hoặc HH:mm:ss, ví dụ 08:30.";
+            error = L("ErrTime");
             return false;
         }
         if (!TryParseDouble(LatitudeText, out var lat) || lat is < -90 or > 90)
         {
-            error = "Vĩ độ không hợp lệ (−90 đến 90).";
+            error = L("ErrLat");
             return false;
         }
         if (!TryParseDouble(LongitudeText, out var lon) || lon is < -180 or > 180)
         {
-            error = "Kinh độ không hợp lệ (−180 đến 180).";
+            error = L("ErrLon");
             return false;
         }
         if (!TryParseDouble(UtcOffsetText, out var offset) || offset is < -14 or > 14)
         {
-            error = "Múi giờ UTC không hợp lệ (−14 đến 14, ví dụ 7 cho Việt Nam).";
+            error = L("ErrOffset");
             return false;
         }
 
-        var cityName = SelectedCity is { } c && !c.Name.StartsWith('—') ? c.Name : "Tùy chỉnh";
+        var cityName = SelectedCity is { IsCustom: false } c ? c.Name : L("CustomCity");
         birth = new BirthData(
-            string.IsNullOrWhiteSpace(PersonName) ? "Không tên" : PersonName.Trim(),
+            string.IsNullOrWhiteSpace(PersonName) ? L("Unnamed") : PersonName.Trim(),
             Gender,
             date + time,
             TimeSpan.FromHours(offset),
@@ -282,50 +321,54 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ApplyResult(ChartDocument doc)
     {
-        D1Chart = ChartGridViewModel.FromDocument(doc, VargaType.D1);
-        D9Chart = ChartGridViewModel.FromDocument(doc, VargaType.D9);
+        var lang = Lang;
+
+        D1Chart = ChartGridViewModel.FromDocument(doc, VargaType.D1, lang);
+        D9Chart = ChartGridViewModel.FromDocument(doc, VargaType.D9, lang);
 
         ResultHeader = $"{doc.Birth.PersonName} — {doc.Birth.LocalDateTime:dd/MM/yyyy HH:mm} — {doc.Birth.Location.Name}";
 
         PlanetRows.Clear();
         foreach (var p in doc.Planets)
-            PlanetRows.Add(PlanetRowViewModel.From(p));
+            PlanetRows.Add(PlanetRowViewModel.From(p, lang));
 
         SummaryRows.Clear();
         var asc = doc.Ascendant;
         var moon = doc.Get(Planet.Moon);
-        SummaryRows.Add(new InfoRow("Lagna", $"{VedicNames.NameOf(asc.Sign)} {AngleUtil.ToSignDms(asc.Longitude)}"));
-        SummaryRows.Add(new InfoRow("Chủ tinh Lagna", VedicNames.NameOf(VedicNames.SignLords[(int)asc.Sign])));
-        SummaryRows.Add(new InfoRow("Cung Mặt Trăng", VedicNames.NameOf(moon.Sign)));
-        SummaryRows.Add(new InfoRow("Janma Nakshatra", $"{VedicNames.Nakshatras[moon.NakshatraIndex]} · pada {moon.Pada}"));
+        SummaryRows.Add(new InfoRow(L("Lagna"), $"{Localize.Sign(asc.Sign, lang)} {AngleUtil.ToSignDms(asc.Longitude)}"));
+        SummaryRows.Add(new InfoRow(L("LagnaLord"), Localize.Planet(VedicNames.SignLords[(int)asc.Sign], lang)));
+        SummaryRows.Add(new InfoRow(L("MoonSign"), Localize.Sign(moon.Sign, lang)));
+        SummaryRows.Add(new InfoRow(L("JanmaNak"), $"{VedicNames.Nakshatras[moon.NakshatraIndex]} · {L("PadaWord")} {moon.Pada}"));
         SummaryRows.Add(new InfoRow("Ayanamsa", $"{VedicNames.AyanamsaNames[(int)doc.Settings.Ayanamsa]} = {AngleUtil.ToDms(doc.AyanamsaDegrees)}"));
 
         PanchangaRows.Clear();
         var p5 = doc.Panchanga;
-        PanchangaRows.Add(new InfoRow("Tithi", $"{p5.TithiName} ({p5.TithiNumber}/30) — {p5.Paksha}"));
-        PanchangaRows.Add(new InfoRow("Vara", p5.VaraName));
-        PanchangaRows.Add(new InfoRow("Nakshatra", $"{p5.NakshatraName} · pada {p5.NakshatraPada} · chủ tinh {VedicNames.NameOf(p5.NakshatraLord)}"));
-        PanchangaRows.Add(new InfoRow("Yoga", p5.YogaName));
-        PanchangaRows.Add(new InfoRow("Karana", p5.KaranaName));
+        PanchangaRows.Add(new InfoRow(L("Tithi"),
+            $"{Localize.Tithi(p5.TithiNumber, lang)} ({p5.TithiNumber}/30) — {Localize.Paksha(p5.IsShuklaPaksha, lang)}"));
+        PanchangaRows.Add(new InfoRow(L("Vara"), Localize.Vara(p5.VaraIndex, lang)));
+        PanchangaRows.Add(new InfoRow(L("Nakshatra"),
+            $"{VedicNames.Nakshatras[p5.NakshatraIndex]} · {L("PadaWord")} {p5.NakshatraPada} · {L("LordSuffix")} {Localize.Planet(p5.NakshatraLord, lang)}"));
+        PanchangaRows.Add(new InfoRow(L("YogaRow"), VedicNames.YogaNames[p5.YogaIndex]));
+        PanchangaRows.Add(new InfoRow(L("Karana"), VedicNames.KaranaName(p5.KaranaIndex)));
         if (p5.SunriseLocal is not null)
-            PanchangaRows.Add(new InfoRow("Mặt trời mọc / lặn", $"{p5.SunriseLocal:HH:mm:ss} / {p5.SunsetLocal:HH:mm:ss}"));
-        PanchangaRows.Add(new InfoRow("Cân bằng dasha lúc sinh", doc.DashaBalanceText));
+            PanchangaRows.Add(new InfoRow(L("Sunrise"), $"{p5.SunriseLocal:HH:mm:ss} / {p5.SunsetLocal:HH:mm:ss}"));
+        PanchangaRows.Add(new InfoRow(L("Balance"), Localize.Balance(doc.DashaBalanceLord, doc.DashaBalanceYears, lang)));
 
         var now = DateTime.Now;
         var chain = MarkdownChartExporter.FindCurrentChain(doc.Dashas, now);
         var chainSet = chain.ToHashSet();
         CurrentDashaText = chain.Count > 0
-            ? $"Dasha hiện tại ({now:dd/MM/yyyy}): {string.Join("  →  ", chain.Select(x => VedicNames.NameOf(x.Lord)))}"
+            ? $"{L("CurrentDasha")} ({now:dd/MM/yyyy}): {string.Join("  →  ", chain.Select(x => Localize.Planet(x.Lord, lang)))}"
             : "";
 
         DashaRoots.Clear();
         foreach (var maha in doc.Dashas)
-            DashaRoots.Add(DashaNodeViewModel.From(maha, chainSet));
+            DashaRoots.Add(DashaNodeViewModel.From(maha, chainSet, lang));
 
         YogaRows.Clear();
         if (doc.Yogas.Count == 0)
-            YogaRows.Add(new InfoRow("Không phát hiện yoga", "Bộ quy tắc hiện tại chưa nhận diện yoga nào trong lá số."));
+            YogaRows.Add(new InfoRow(L("NoYogaTitle"), L("NoYogaDesc")));
         foreach (var y in doc.Yogas)
-            YogaRows.Add(new InfoRow(y.Name, y.Description));
+            YogaRows.Add(new InfoRow(y.Name, y.Description(lang)));
     }
 }

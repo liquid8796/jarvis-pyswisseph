@@ -33,12 +33,12 @@ public sealed class SwissEphemerisService : IEphemerisService
             _swe.OnLoadFile += ResolveDataFile;
             _swe.swe_set_ephe_path(ephemerisDirectory);
             _baseFlags = SwissEph.SEFLG_SWIEPH;
-            SourceDescription = "Swiss Ephemeris (tệp dữ liệu .se1, độ chính xác tối đa)";
+            SourceDescription = "Swiss Ephemeris (.se1 data files, max precision)";
         }
         else
         {
             _baseFlags = SwissEph.SEFLG_MOSEPH;
-            SourceDescription = "Swiss Ephemeris – Moshier (không cần tệp dữ liệu, sai số < 0.1″)";
+            SourceDescription = "Swiss Ephemeris – Moshier fallback (< 0.1″)";
         }
     }
 

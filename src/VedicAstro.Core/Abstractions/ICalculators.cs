@@ -20,7 +20,7 @@ public interface IVargaCalculator
 /// <summary>Builds a nested dasha timeline from the natal Moon.</summary>
 public interface IDashaCalculator
 {
-    (IReadOnlyList<DashaPeriod> Periods, string BalanceText) Calculate(
+    (IReadOnlyList<DashaPeriod> Periods, Planet BalanceLord, double BalanceYears) Calculate(
         double moonLongitude, DateTime birthLocal, ChartSettings settings);
 }
 

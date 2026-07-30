@@ -69,7 +69,8 @@ public sealed class ChartCalculator : IChartCalculator
             .ToList();
 
         var panchanga = _panchanga.Calculate(birth, sunLongitude, longitudes[Planet.Moon], jd);
-        var (dashas, balance) = _dasha.Calculate(longitudes[Planet.Moon], birth.LocalDateTime, settings);
+        var (dashas, balanceLord, balanceYears) =
+            _dasha.Calculate(longitudes[Planet.Moon], birth.LocalDateTime, settings);
 
         var yogaContext = new YogaContext(ascendant, positions.ToDictionary(p => p.Planet));
         var yogas = _yogaRules.SelectMany(rule => rule.Evaluate(yogaContext)).ToList();
@@ -85,7 +86,8 @@ public sealed class ChartCalculator : IChartCalculator
             Vargas = vargas,
             Panchanga = panchanga,
             Dashas = dashas,
-            DashaBalanceText = balance,
+            DashaBalanceLord = balanceLord,
+            DashaBalanceYears = balanceYears,
             Yogas = yogas,
             EphemerisSource = _ephemeris.SourceDescription,
         };

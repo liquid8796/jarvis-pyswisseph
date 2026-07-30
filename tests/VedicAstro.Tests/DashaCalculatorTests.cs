@@ -13,10 +13,11 @@ public class DashaCalculatorTests
     public void MoonAtQuarterOfAshwini_LeavesThreeQuartersOfKetuDasha()
     {
         // Ashwini spans 0°–13°20'; Moon at 10° has consumed 75 % of it.
-        var (periods, balance) = _calc.Calculate(10.0, Birth, Settings);
+        var (periods, balanceLord, balanceYears) = _calc.Calculate(10.0, Birth, Settings);
 
         Assert.Equal(Planet.Ketu, periods[0].Lord);
-        Assert.Contains("Ketu", balance);
+        Assert.Equal(Planet.Ketu, balanceLord);
+        Assert.Equal(1.75, balanceYears, 6);
 
         var remainingDays = (periods[0].End - Birth).TotalDays;
         Assert.Equal(7 * 0.25 * 365.25, remainingDays, 0); // 1.75 years left
@@ -27,7 +28,7 @@ public class DashaCalculatorTests
     public void NineMahadashas_Cover120YearsMinusElapsedBalance()
     {
         // Moon at 205° = 37.5 % into nakshatra #15 (Jupiter, 16y) → 6y elapsed before birth.
-        var (periods, _) = _calc.Calculate(205.0, Birth, Settings);
+        var (periods, _, _) = _calc.Calculate(205.0, Birth, Settings);
 
         Assert.Equal(9, periods.Count);
         Assert.Equal(Planet.Jupiter, periods[0].Lord);
@@ -39,7 +40,7 @@ public class DashaCalculatorTests
     [Fact]
     public void FirstMahadasha_StartsAtBirthAfterClamping()
     {
-        var (periods, _) = _calc.Calculate(200.0, Birth, Settings);
+        var (periods, _, _) = _calc.Calculate(200.0, Birth, Settings);
         Assert.Equal(Birth, periods[0].Start);
         Assert.True(periods[0].SubPeriods.All(s => s.End > Birth));
     }
@@ -47,7 +48,7 @@ public class DashaCalculatorTests
     [Fact]
     public void AntardashaSequence_StartsWithMahaLordAndIsContiguous()
     {
-        var (periods, _) = _calc.Calculate(0.0, Birth, Settings); // full Ketu dasha from birth
+        var (periods, _, _) = _calc.Calculate(0.0, Birth, Settings); // full Ketu dasha from birth
         var maha = periods[0];
 
         Assert.Equal(Planet.Ketu, maha.SubPeriods[0].Lord);
@@ -66,7 +67,7 @@ public class DashaCalculatorTests
     [Fact]
     public void PratyantarLevel_IsGeneratedAndNested()
     {
-        var (periods, _) = _calc.Calculate(0.0, Birth, Settings);
+        var (periods, _, _) = _calc.Calculate(0.0, Birth, Settings);
         var antar = periods[0].SubPeriods[1];          // Ketu maha → Venus antar
         Assert.Equal(9, antar.SubPeriods.Count);
         Assert.Equal(Planet.Venus, antar.SubPeriods[0].Lord); // pratyantar starts from antar lord

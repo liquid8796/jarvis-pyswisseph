@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>Jarvis</Authors>
-    <Product>VedicAstro Studio</Product>
+    <Product>Jarvis Pyswisseph</Product>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>

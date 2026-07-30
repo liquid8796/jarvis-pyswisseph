@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using VedicAstro.App.Localization;
 using VedicAstro.Core.Domain;
 using VedicAstro.Core.Reference;
 
@@ -15,20 +16,20 @@ public sealed record PlanetRowViewModel(
     string Dignity,
     bool IsRetro)
 {
-    public static PlanetRowViewModel From(PlanetPosition p)
+    public static PlanetRowViewModel From(PlanetPosition p, AppLanguage lang)
     {
         var status = new List<string>();
-        if (p.IsRetrograde) status.Add("℞ nghịch hành");
-        if (p.IsCombust) status.Add("thiêu đốt");
+        if (p.IsRetrograde) status.Add(UiTexts.Get("RetroStatus", lang));
+        if (p.IsCombust) status.Add(UiTexts.Get("CombustStatus", lang));
 
         return new PlanetRowViewModel(
-            VedicNames.NameOf(p.Planet),
+            Localize.Planet(p.Planet, lang),
             AngleUtil.ToDms(p.Longitude),
-            $"{VedicNames.SignVn[(int)p.Sign]} {AngleUtil.ToSignDms(p.Longitude)}",
+            $"{Localize.SignShort(p.Sign, lang)} {AngleUtil.ToSignDms(p.Longitude)}",
             $"{VedicNames.Nakshatras[p.NakshatraIndex]} · {p.Pada}",
             p.House.ToString(),
             status.Count > 0 ? string.Join(", ", status) : "—",
-            VedicNames.DignityVn[(int)p.Dignity],
+            Localize.Dignity(p.Dignity, lang),
             p.IsRetrograde);
     }
 }
@@ -47,17 +48,16 @@ public sealed partial class DashaNodeViewModel : ObservableObject
     public bool IsCurrent { get; init; }
     public List<DashaNodeViewModel> Children { get; init; } = [];
 
-    public static DashaNodeViewModel From(DashaPeriod period, IReadOnlySet<DashaPeriod> currentChain)
+    public static DashaNodeViewModel From(DashaPeriod period, IReadOnlySet<DashaPeriod> currentChain, AppLanguage lang)
     {
-        var levelName = period.Level switch { 1 => "Mahadasha", 2 => "Antardasha", _ => "Pratyantardasha" };
         var isCurrent = currentChain.Contains(period);
         return new DashaNodeViewModel
         {
-            Title = $"{VedicNames.NameOf(period.Lord)} · {levelName}",
+            Title = $"{Localize.Planet(period.Lord, lang)} · {Localize.DashaLevelName(period.Level)}",
             Period = $"{period.Start:dd/MM/yyyy} → {period.End:dd/MM/yyyy}",
             IsCurrent = isCurrent,
             IsExpanded = isCurrent && period.Level < 3,
-            Children = period.SubPeriods.Select(sub => From(sub, currentChain)).ToList(),
+            Children = period.SubPeriods.Select(sub => From(sub, currentChain, lang)).ToList(),
         };
     }
 }

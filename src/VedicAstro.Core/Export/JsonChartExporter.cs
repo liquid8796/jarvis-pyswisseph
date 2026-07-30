@@ -24,13 +24,16 @@ public sealed class JsonChartExporter : IChartExporter
 
     public string Export(ChartDocument doc, ExportOptions? options = null)
     {
-        var now = options?.CurrentInstant ?? DateTime.Now;
+        options ??= new ExportOptions();
+        var lang = options.Language;
+        var now = options.CurrentInstant ?? DateTime.Now;
         var currentChain = MarkdownChartExporter.FindCurrentChain(doc.Dashas, now);
 
         var dto = new
         {
-            schemaVersion = "1.0",
-            generator = new { tool = "VedicAstro Studio", version = doc.ToolVersion, generatedAtUtc = doc.GeneratedAtUtc },
+            schemaVersion = "1.1",
+            generator = new { tool = Localize.ToolName, version = doc.ToolVersion, generatedAtUtc = doc.GeneratedAtUtc },
+            language = lang.ToString(),
             birth = new
             {
                 name = doc.Birth.PersonName,
@@ -78,16 +81,21 @@ public sealed class JsonChartExporter : IChartExporter
             }),
             panchanga = new
             {
-                tithi = new { number = doc.Panchanga.TithiNumber, name = doc.Panchanga.TithiName, paksha = doc.Panchanga.Paksha },
-                vara = doc.Panchanga.VaraName,
+                tithi = new
+                {
+                    number = doc.Panchanga.TithiNumber,
+                    name = Localize.Tithi(doc.Panchanga.TithiNumber, lang),
+                    paksha = Localize.Paksha(doc.Panchanga.IsShuklaPaksha, lang),
+                },
+                vara = Localize.Vara(doc.Panchanga.VaraIndex, lang),
                 nakshatra = new
                 {
-                    name = doc.Panchanga.NakshatraName,
+                    name = VedicNames.Nakshatras[doc.Panchanga.NakshatraIndex],
                     pada = doc.Panchanga.NakshatraPada,
                     lord = doc.Panchanga.NakshatraLord.ToString(),
                 },
-                yoga = doc.Panchanga.YogaName,
-                karana = doc.Panchanga.KaranaName,
+                yoga = VedicNames.YogaNames[doc.Panchanga.YogaIndex],
+                karana = VedicNames.KaranaName(doc.Panchanga.KaranaIndex),
                 sunriseLocal = doc.Panchanga.SunriseLocal?.ToString("yyyy-MM-dd HH:mm:ss"),
                 sunsetLocal = doc.Panchanga.SunsetLocal?.ToString("yyyy-MM-dd HH:mm:ss"),
             },
@@ -100,7 +108,7 @@ public sealed class JsonChartExporter : IChartExporter
             }),
             vimshottariDasha = new
             {
-                balanceAtBirth = doc.DashaBalanceText,
+                balanceAtBirth = Localize.Balance(doc.DashaBalanceLord, doc.DashaBalanceYears, lang),
                 currentAt = now.ToString("yyyy-MM-dd HH:mm:ss"),
                 currentChain = currentChain.Select(p => new
                 {
@@ -111,7 +119,7 @@ public sealed class JsonChartExporter : IChartExporter
                 }),
                 mahadashas = doc.Dashas.Select(SerializePeriod),
             },
-            yogas = doc.Yogas.Select(y => new { y.Name, y.Description }),
+            yogas = doc.Yogas.Select(y => new { y.Name, Description = y.Description(lang) }),
         };
 
         return JsonSerializer.Serialize(dto, Options);
