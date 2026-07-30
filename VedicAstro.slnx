@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VedicAstro.App/VedicAstro.App.csproj" />
+    <Project Path="src/VedicAstro.Core/VedicAstro.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VedicAstro.Tests/VedicAstro.Tests.csproj" />
+  </Folder>
+</Solution>

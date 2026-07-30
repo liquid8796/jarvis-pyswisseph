@@ -1,0 +1,81 @@
+using VedicAstro.Core.Abstractions;
+using VedicAstro.Core.Domain;
+using VedicAstro.Core.Reference;
+
+namespace VedicAstro.Core.Services.Yogas;
+
+/// <summary>Gajakesari: Jupiter in a kendra (1/4/7/10) from the Moon.</summary>
+public sealed class GajakesariYogaRule : IYogaRule
+{
+    private static readonly int[] Kendras = [1, 4, 7, 10];
+
+    public IEnumerable<YogaResult> Evaluate(YogaContext ctx)
+    {
+        if (Kendras.Contains(ctx.HouseFrom(Planet.Moon, Planet.Jupiter)))
+            yield return new YogaResult("Gajakesari Yoga",
+                "Sao Mộc ở kendra (nhà 1/4/7/10) tính từ Mặt Trăng — trí tuệ, danh tiếng, phẩm giá.");
+    }
+}
+
+/// <summary>Budhaditya: Sun and Mercury conjunct in one sign.</summary>
+public sealed class BudhadityaYogaRule : IYogaRule
+{
+    public IEnumerable<YogaResult> Evaluate(YogaContext ctx)
+    {
+        if (ctx.Planets[Planet.Sun].Sign == ctx.Planets[Planet.Mercury].Sign)
+            yield return new YogaResult("Budhaditya Yoga",
+                "Mặt Trời và Sao Thủy đồng cung — thông minh, khéo léo trong giao tiếp và học thuật.");
+    }
+}
+
+/// <summary>Chandra-Mangala: Moon and Mars conjunct in one sign.</summary>
+public sealed class ChandraMangalaYogaRule : IYogaRule
+{
+    public IEnumerable<YogaResult> Evaluate(YogaContext ctx)
+    {
+        if (ctx.Planets[Planet.Moon].Sign == ctx.Planets[Planet.Mars].Sign)
+            yield return new YogaResult("Chandra-Mangala Yoga",
+                "Mặt Trăng và Sao Hỏa đồng cung — năng lực kiếm tiền, tinh thần dám nghĩ dám làm.");
+    }
+}
+
+/// <summary>Pancha Mahapurusha: Ma/Me/Ju/Ve/Sa in own or exalted sign, in a kendra from lagna.</summary>
+public sealed class PanchaMahapurushaYogaRule : IYogaRule
+{
+    private static readonly (Planet Planet, string Name, string Meaning)[] Definitions =
+        [(Planet.Mars, "Ruchaka", "năng lượng, dũng khí, thủ lĩnh"),
+         (Planet.Mercury, "Bhadra", "trí tuệ, hùng biện, kinh doanh"),
+         (Planet.Jupiter, "Hamsa", "đạo đức, học vấn, được kính trọng"),
+         (Planet.Venus, "Malavya", "nghệ thuật, sung túc, hôn nhân tốt"),
+         (Planet.Saturn, "Sasa", "kỷ luật, quyền lực, bền bỉ")];
+
+    private static readonly int[] Kendras = [1, 4, 7, 10];
+
+    public IEnumerable<YogaResult> Evaluate(YogaContext ctx)
+    {
+        foreach (var (planet, name, meaning) in Definitions)
+        {
+            var pos = ctx.Planets[planet];
+            var strongSign = pos.Dignity is Dignity.Exalted or Dignity.Moolatrikona or Dignity.OwnSign;
+            if (strongSign && Kendras.Contains(pos.House))
+                yield return new YogaResult($"{name} Yoga (Pancha Mahapurusha)",
+                    $"{VedicNames.NameOf(planet)} tại cung mạnh trong kendra — {meaning}.");
+        }
+    }
+}
+
+/// <summary>Kemadruma (simplified): no graha besides the Sun in the 12th, 1st or 2nd from the Moon.</summary>
+public sealed class KemadrumaYogaRule : IYogaRule
+{
+    public IEnumerable<YogaResult> Evaluate(YogaContext ctx)
+    {
+        var neighbours = ctx.Planets.Values
+            .Where(p => p.Planet is not (Planet.Moon or Planet.Sun or Planet.Rahu or Planet.Ketu))
+            .Select(p => ctx.HouseFrom(Planet.Moon, p.Planet))
+            .Any(h => h is 12 or 1 or 2);
+
+        if (!neighbours)
+            yield return new YogaResult("Kemadruma Yoga (cần kiểm tra hủy yoga)",
+                "Không có hành tinh (trừ Mặt Trời/nút) kề Mặt Trăng — cảm giác đơn độc; lưu ý các điều kiện hủy.");
+    }
+}

@@ -1,0 +1,417 @@
+<Window x:Class="VedicAstro.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:VedicAstro.App.Controls"
+        xmlns:vm="clr-namespace:VedicAstro.App.ViewModels"
+        Title="VedicAstro Studio — Lập lá số chiêm tinh Vệ Đà"
+        Width="1360" Height="860" MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBgBrush}"
+        FontFamily="Segoe UI Variable Display, Segoe UI">
+
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="Window.Loaded">
+            <BeginStoryboard>
+                <Storyboard>
+                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.4" />
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Margin="4,0,4,14">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="✦" FontSize="26" Foreground="{StaticResource AccentBrush}" Margin="0,0,10,0"
+                           VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource H1}" Text="VedicAstro Studio" />
+                    <TextBlock Style="{StaticResource Hint}" Text="Lập lá số chiêm tinh Vệ Đà (Jyotish) — Swiss Ephemeris" />
+                </StackPanel>
+            </StackPanel>
+            <Border DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardBorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="10,5">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"
+                             VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding EphemerisSourceText}" FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- Body -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="370" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Input card -->
+            <Border Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="THÔNG TIN SINH" Margin="2,0,0,6" />
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Họ và tên" />
+                        <TextBox Text="{Binding PersonName, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Giới tính" />
+                                <ComboBox ItemsSource="{Binding Genders}" SelectedItem="{Binding Gender}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Ngày sinh (dd/MM/yyyy)" />
+                                <TextBox Text="{Binding BirthDateText, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Giờ sinh (HH:mm hoặc HH:mm:ss, 24h)" />
+                        <TextBox Text="{Binding BirthTimeText, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="2,4,0,0"
+                                   Text="Giờ sinh càng chính xác thì Lagna và các nhà càng đúng." />
+
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="NƠI SINH" />
+                        <ComboBox ItemsSource="{Binding Cities}" SelectedItem="{Binding SelectedCity}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Vĩ độ" />
+                                <TextBox Text="{Binding LatitudeText, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Kinh độ" />
+                                <TextBox Text="{Binding LongitudeText, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="UTC +" />
+                                <TextBox Text="{Binding UtcOffsetText, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Expander Margin="0,14,0,0" Foreground="{StaticResource TextSecondaryBrush}">
+                            <Expander.Header>
+                                <TextBlock Text="Tùy chọn nâng cao" FontSize="12.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Expander.Header>
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Ayanamsa" />
+                                <ComboBox ItemsSource="{Binding AyanamsaOptions}" SelectedItem="{Binding SelectedAyanamsa}" />
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Nút Mặt Trăng (Rahu/Ketu)" />
+                                <ComboBox ItemsSource="{Binding NodeOptions}" SelectedItem="{Binding SelectedNode}" />
+                            </StackPanel>
+                        </Expander>
+
+                        <Button Style="{StaticResource PrimaryButton}" Margin="0,20,0,4"
+                                Command="{Binding ComputeCommand}" IsDefault="True">
+                            <TextBlock Text="✦  Lập Lá Số" FontSize="14" Foreground="{StaticResource AccentFgBrush}" />
+                        </Button>
+
+                        <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="12" Margin="2,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource RetroBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Results -->
+            <Grid Grid.Column="2">
+                <!-- Empty state -->
+                <Border>
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasResult}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="✦" FontSize="64" Foreground="{StaticResource AccentBrush}"
+                                   HorizontalAlignment="Center" Opacity="0.85" />
+                        <TextBlock Text="Nhập thông tin sinh và bấm “Lập Lá Số”" FontSize="16" Margin="0,14,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" HorizontalAlignment="Center"
+                                   Text="Kết quả gồm lá số D1/D9, 16 varga, panchanga, Vimshottari dasha và file xuất cho AI luận giải." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Result panel -->
+                <Grid Opacity="1">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasResult}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                 From="0" To="1" Duration="0:0:0.35" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Result toolbar -->
+                    <DockPanel Margin="2,0,2,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource GhostButton}" Command="{Binding ExportMarkdownCommand}"
+                                    Content="⬇ Xuất Markdown" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource GhostButton}" Command="{Binding ExportJsonCommand}"
+                                    Content="⬇ Xuất JSON" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyForAiCommand}"
+                                    Padding="12,7">
+                                <TextBlock Text="🤖 Sao chép cho Fable 5" FontSize="12.5"
+                                           Foreground="{StaticResource AccentFgBrush}" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ResultHeader}" FontSize="14" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
+                    </DockPanel>
+
+                    <TabControl x:Name="ResultTabs" Grid.Row="1">
+                        <!-- Tab 1: Charts -->
+                        <TabItem Header="Lá số">
+                            <Border Style="{StaticResource Card}" Padding="14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="230" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:RasiChartView DataContext="{Binding D1Chart}" />
+                                    <controls:RasiChartView Grid.Column="2" DataContext="{Binding D9Chart}" />
+                                    <Border Grid.Column="4" Background="{StaticResource CardInnerBrush}"
+                                            BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                                            CornerRadius="12" Padding="12">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource SectionTitle}" Text="TÓM TẮT" Margin="0,0,0,8" />
+                                                <ItemsControl ItemsSource="{Binding SummaryRows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:InfoRow}">
+                                                            <StackPanel Margin="0,0,0,10">
+                                                                <TextBlock Text="{Binding Label}" FontSize="11"
+                                                                           Foreground="{StaticResource TextFaintBrush}" />
+                                                                <TextBlock Text="{Binding Value}" FontSize="12.5" TextWrapping="Wrap"
+                                                                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,0" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </TabItem>
+
+                        <!-- Tab 2: Planets -->
+                        <TabItem Header="Hành tinh">
+                            <Border Style="{StaticResource Card}" Padding="8">
+                                <DataGrid ItemsSource="{Binding PlanetRows}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Hành tinh" Binding="{Binding Name}" Width="160" />
+                                        <DataGridTextColumn Header="Kinh độ" Binding="{Binding Longitude}" Width="105" />
+                                        <DataGridTextColumn Header="Cung" Binding="{Binding Sign}" Width="2*" MinWidth="190" />
+                                        <DataGridTextColumn Header="Nakshatra · Pada" Binding="{Binding Nakshatra}" Width="*" MinWidth="160" />
+                                        <DataGridTextColumn Header="Nhà" Binding="{Binding House}" Width="52" />
+                                        <DataGridTextColumn Header="Trạng thái" Binding="{Binding Status}" Width="130" />
+                                        <DataGridTextColumn Header="Phẩm vị" Binding="{Binding Dignity}" Width="185" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                        </TabItem>
+
+                        <!-- Tab 3: Panchanga -->
+                        <TabItem Header="Panchanga">
+                            <Border Style="{StaticResource Card}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding PanchangaRows}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:InfoRow}">
+                                                <Border Background="{StaticResource CardInnerBrush}"
+                                                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                                                        CornerRadius="12" Padding="16,12" Margin="0,0,12,12" MinWidth="230">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Label}" FontSize="11"
+                                                                   Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Value}" FontSize="13.5" Margin="0,5,0,0"
+                                                                   TextWrapping="Wrap" MaxWidth="320"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </TabItem>
+
+                        <!-- Tab 4: Dasha -->
+                        <TabItem Header="Vimshottari Dasha">
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border Background="{StaticResource CardInnerBrush}" CornerRadius="10"
+                                            BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                                            Padding="12,9" Margin="0,0,0,12">
+                                        <TextBlock Text="{Binding CurrentDashaText}" FontSize="13"
+                                                   Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"
+                                                   TextWrapping="Wrap" />
+                                    </Border>
+                                    <TreeView Grid.Row="1" ItemsSource="{Binding DashaRoots}"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                              VirtualizingPanel.IsVirtualizing="True">
+                                        <TreeView.ItemTemplate>
+                                            <HierarchicalDataTemplate DataType="{x:Type vm:DashaNodeViewModel}"
+                                                                      ItemsSource="{Binding Children}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="NodeTitle" Text="{Binding Title}" FontSize="12.5"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Period}" FontSize="12" Margin="10,0,0,0"
+                                                               Foreground="{StaticResource TextFaintBrush}" />
+                                                    <Border x:Name="NowBadge" Background="{StaticResource AccentBrush}"
+                                                            CornerRadius="5" Padding="5,1" Margin="10,0,0,0"
+                                                            Visibility="Collapsed" VerticalAlignment="Center">
+                                                        <TextBlock Text="hiện tại" FontSize="10"
+                                                                   Foreground="{StaticResource AccentFgBrush}" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <HierarchicalDataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                        <Setter TargetName="NodeTitle" Property="Foreground"
+                                                                Value="{StaticResource AccentBrush}" />
+                                                        <Setter TargetName="NodeTitle" Property="FontWeight" Value="SemiBold" />
+                                                        <Setter TargetName="NowBadge" Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </HierarchicalDataTemplate.Triggers>
+                                            </HierarchicalDataTemplate>
+                                        </TreeView.ItemTemplate>
+                                    </TreeView>
+                                </Grid>
+                            </Border>
+                        </TabItem>
+
+                        <!-- Tab 5: Yogas -->
+                        <TabItem Header="Yoga">
+                            <Border Style="{StaticResource Card}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding YogaRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:InfoRow}">
+                                                <Border Background="{StaticResource CardInnerBrush}"
+                                                        BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
+                                                        CornerRadius="12" Padding="16,12" Margin="0,0,0,10">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Label}" FontSize="13.5" FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource AccentBrush}" />
+                                                        <TextBlock Text="{Binding Value}" FontSize="12.5" Margin="0,5,0,0"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+
+                <!-- Busy overlay -->
+                <Border CornerRadius="14" Background="#990B1020">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Ellipse Width="46" Height="46" Stroke="{StaticResource AccentBrush}" StrokeThickness="4"
+                                 StrokeDashArray="16 30" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="0" />
+                            </Ellipse.RenderTransform>
+                            <Ellipse.Triggers>
+                                <EventTrigger RoutedEvent="Ellipse.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.Angle"
+                                                             From="0" To="360" Duration="0:0:1.1"
+                                                             RepeatBehavior="Forever" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Ellipse.Triggers>
+                        </Ellipse>
+                        <TextBlock Text="Đang tính toán thiên văn…" Margin="0,12,0,0" FontSize="13"
+                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Footer -->
+        <TextBlock Grid.Row="2" Margin="6,12,6,0" Style="{StaticResource Hint}"
+                   Text="Vị trí hành tinh tính bằng Swiss Ephemeris · Hoàng đạo nirayana · Hệ nhà Whole Sign · Vimshottari 365.25 ngày/năm" />
+    </Grid>
+</Window>

@@ -1,0 +1,117 @@
+<UserControl x:Class="VedicAstro.App.Controls.RasiChartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:VedicAstro.App.ViewModels">
+
+    <Border Background="{StaticResource CardInnerBrush}" BorderBrush="{StaticResource CardBorderBrush}"
+            BorderThickness="1" CornerRadius="12" Padding="8">
+        <Grid>
+            <!-- 12 sign cells laid out on a fixed 4×4 South-Indian grid -->
+            <ItemsControl ItemsSource="{Binding Cells}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Grid IsItemsHost="True">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="Grid.Row" Value="{Binding Row}" />
+                        <Setter Property="Grid.Column" Value="{Binding Col}" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ChartCell}">
+                        <Border x:Name="CellBd" Margin="2" CornerRadius="8" Padding="6,4"
+                                Background="{StaticResource CellBgBrush}"
+                                BorderBrush="#232D4E" BorderThickness="1" MinHeight="72">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left" Text="{Binding SignAbbrev}" FontSize="10"
+                                               Foreground="{StaticResource TextFaintBrush}" />
+                                    <TextBlock x:Name="LagnaMark" DockPanel.Dock="Right" Text="La ▲" FontSize="10"
+                                               HorizontalAlignment="Right" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" Visibility="Collapsed" />
+                                </DockPanel>
+                                <ItemsControl Grid.Row="1" ItemsSource="{Binding Chips}" Margin="0,4,0,0"
+                                              VerticalAlignment="Center">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PlanetChip}">
+                                            <Border Background="{StaticResource ChipBgBrush}" CornerRadius="6"
+                                                    Padding="5,2" Margin="0,1,3,1">
+                                                <TextBlock x:Name="ChipText" Text="{Binding Text}" FontSize="11"
+                                                           FontWeight="Medium" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsRetro}" Value="True">
+                                                    <Setter TargetName="ChipText" Property="Foreground"
+                                                            Value="{StaticResource RetroBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsNode}" Value="True">
+                                                    <Setter TargetName="ChipText" Property="Foreground"
+                                                            Value="{StaticResource NodeBrush}" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsLagna}" Value="True">
+                                <Setter TargetName="CellBd" Property="Background" Value="{StaticResource CellLagnaBgBrush}" />
+                                <Setter TargetName="CellBd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="LagnaMark" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Center 2×2 title overlay -->
+            <Grid IsHitTestVisible="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                            VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding Subtitle}" FontSize="11" Margin="0,4,0,0"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                               TextAlignment="Center" TextWrapping="Wrap" MaxWidth="170" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>
